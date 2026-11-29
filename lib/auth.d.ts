@@ -29,6 +29,7 @@ declare class AuthService extends Service {
     private recordAdminState;
     setAuth(client: Client, auth: Auth | null): Promise<void>;
     private registerListeners;
+    private registerAuthorizeCommand;
 }
 declare namespace AuthService {
     const filter = false;

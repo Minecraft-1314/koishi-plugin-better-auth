@@ -96,6 +96,32 @@ The profile page provides a "Platform Binding" section consistent with the origi
 
 The "Login History" section on the console profile page is collapsed by default; click the title to expand or collapse. The session count is shown while collapsed.
 
+## 超级管理员命令 (Authority Command)
+
+未安装 `@koishijs/plugin-admin` 时，本插件提供 `auth` 命令（`user/authorize` 的别名）用于设置用户权限：
+
+```
+auth <权限值> -u @platform:userId
+```
+
+- 权限值为 0 到 15 的整数，例如 `auth 5 -u @onebot:123456` 将指定用户设为 5 级超管
+- 省略 `-u` 时作用于命令发起者自己
+- 仅 4 级及以上用户可执行，不能设置高于自己的权限，也不能操作系统高于自己的用户
+- 若其他插件（如 `@koishijs/plugin-admin`）已提供同名命令，本插件会自动跳过注册以避免冲突
+- 写入失败时自动回滚到原权限值
+
+When `@koishijs/plugin-admin` is not installed, this plugin provides `auth` (alias of `user/authorize`) to set user authority:
+
+```
+auth <authority> -u @platform:userId
+```
+
+- Authority is an integer from 0 to 15; e.g. `auth 5 -u @onebot:123456` grants super-admin to the target
+- Omitting `-u` applies to the command sender
+- Requires authority 4+; you cannot grant authority above your own or operate on users above your own
+- If another plugin (e.g. `@koishijs/plugin-admin`) already provides the command, this plugin skips registration to avoid conflicts
+- Failed writes are rolled back to the previous value
+
 ## 参考项目 (References)
 
 本项目参考了以下开源项目，特此感谢：
