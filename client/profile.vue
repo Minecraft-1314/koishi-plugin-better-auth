@@ -24,12 +24,18 @@
       </div>
 
       <div class="section-card">
-        <div class="section-title">
+        <div class="section-title foldable" @click="historyExpanded = !historyExpanded">
           <k-icon name="clock" />
           <span>登录历史</span>
           <span class="count-badge" v-if="tokens.length">{{ tokens.length }}</span>
+          <span class="fold-arrow" :class="{ expanded: historyExpanded }"></span>
         </div>
 
+        <div class="fold-summary" v-if="!historyExpanded && tokens.length">
+          共 {{ tokens.length }} 个登录会话，点击标题展开查看
+        </div>
+
+        <div v-show="historyExpanded">
         <transition-group name="token" tag="div" class="token-list">
           <div class="token-item" v-for="token in tokens" :key="token.inc">
             <div class="token-check">
@@ -92,6 +98,7 @@
             @click="batchRemoveTokens"
           >批量移除 ({{ selectedTokens.length }})</el-button>
         </div>
+        </div>
       </div>
     </k-content>
   </k-layout>
@@ -119,6 +126,7 @@ const deletingToken = ref<number | null>(null)
 const batchRemoving = ref(false)
 const showFullIp = ref(false)
 const selectedTokens = ref<number[]>([])
+const historyExpanded = ref(false)
 
 const tokens = computed(() => store.user?.tokens ?? [])
 
@@ -360,6 +368,34 @@ const menu = computed(() => [{
       padding: 0.15rem 0.6rem;
       border-radius: 999px;
     }
+
+    &.foldable {
+      cursor: pointer;
+      user-select: none;
+      margin-bottom: 0;
+
+      .count-badge { margin-left: auto; }
+    }
+  }
+
+  .fold-arrow {
+    display: inline-block;
+    width: 0;
+    height: 0;
+    border-left: 5px solid transparent;
+    border-right: 5px solid transparent;
+    border-top: 6px solid var(--k-text-normal, #5e6d82);
+    transition: transform 0.2s ease;
+    flex-shrink: 0;
+
+    &.expanded { transform: rotate(180deg); }
+  }
+
+  .fold-summary {
+    margin-top: 0.75rem;
+    font-size: 0.8125rem;
+    color: var(--k-text-normal, #5e6d82);
+    opacity: 0.8;
   }
 
   .token-list {

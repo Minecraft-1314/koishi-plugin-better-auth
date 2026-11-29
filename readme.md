@@ -74,6 +74,40 @@ Values are validated against the schema, written back to `koishi.yml`, and appli
 |----------------|-------------|-------------------|---------------------|
 | `enabled` | boolean | false | 启用调试日志 (Enable debug logs) |
 
+## 权限管理 (Authority Management)
+
+### 设置超级管理员 (Set Superadmin)
+
+使用 `auth` 命令可以设置任意用户的权限等级，等效于原版 `auth 5 -u @platform:id`：
+
+```
+auth 5 -u @onebot:123456789
+```
+
+- 语法：`auth <权限值> [-u @平台:用户ID]`，权限值为 0 到 15 的整数
+- `-u` 未指定时作用于命令发起者自身
+- 权限要求 4 级；目标用户当前权限与新权限均不得超过发起者权限
+- 5 级管理员可将其他用户设置为 5 级超管，4 级用户无法为自己提权
+- 若系统中已存在其他插件注册的 `auth` / `authorize` 命令，本插件不会重复注册，直接使用已有命令
+
+Set any user's authority with the `auth` command, equivalent to the original `auth 5 -u @platform:id`:
+
+```
+auth 5 -u @onebot:123456789
+```
+
+- Syntax: `auth <value> [-u @platform:id]`, value is an integer from 0 to 15
+- Without `-u`, the command applies to the sender
+- Requires authority 4; both the target's current authority and the new value must not exceed the sender's
+- Authority-5 admins can grant authority 5 to others; authority-4 users cannot elevate themselves
+- If another plugin already registered `auth` / `authorize`, this plugin skips registration and reuses the existing command
+
+### 登录记录 (Login History)
+
+控制台个人资料页的"登录历史"区块默认折叠，点击标题可展开或收起；折叠时显示会话总数。
+
+The "Login History" section on the console profile page is collapsed by default; click the title to expand or collapse. The session count is shown while collapsed.
+
 ## 参考项目 (References)
 
 本项目参考了以下开源项目，特此感谢：

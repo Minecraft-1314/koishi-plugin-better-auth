@@ -45,6 +45,7 @@ class AuthService extends Service {
     this.registerModels(ctx)
     this.registerEntry(ctx)
     this.registerListeners(ctx)
+    this.registerAuthorizeCommand(ctx)
   }
 
   private registerModels(ctx: Context) {
@@ -314,6 +315,68 @@ class AuthService extends Service {
       }
       await self.setAuth(this, this.auth)
     })
+  }
+
+  private registerAuthorizeCommand(ctx: Context) {
+    if (ctx.$commander.get('auth') || ctx.$commander.get('authorize') || ctx.$commander.get('user/authorize')) return
+
+    try {
+      const command = ctx.command('user/authorize <value:natural>', {
+        authority: 4,
+        checkUnknown: true,
+      }).alias('auth')
+
+      command.userFields(['authority'])
+      command.option('user', '-u <user:user>')
+
+      command.action(async (argv, value: number) => {
+        const session = argv.session!
+        const options = argv.options as Record<string, any>
+        const raw = options?.user as string | undefined
+        let platform = session.platform!
+        let userId = session.userId!
+
+        if (raw) {
+          if (typeof raw !== 'string') return '用户参数格式无效。'
+          const index = raw.indexOf(':')
+          if (index <= 0 || index >= raw.length - 1) return '用户参数格式无效，应为 @platform:id。'
+          platform = raw.slice(0, index)
+          userId = raw.slice(index + 1)
+        }
+
+        if (!Number.isFinite(value) || value < 0 || value > 15) {
+          return '权限值必须是 0 到 15 之间的整数。'
+        }
+
+        const isSelf = platform === session.platform && userId === session.userId
+        const caller = await ctx.database.getUser(session.platform!, session.userId!, ['authority'])
+        const callerAuthority = caller?.authority ?? 0
+        const target = isSelf ? caller : await ctx.database.getUser(platform, userId, ['authority'])
+
+        if (!target) return '目标用户不存在，请先让该用户与机器人对话。'
+        if (value > callerAuthority || target.authority > callerAuthority) {
+          return session.text('internal.low-authority')
+        }
+
+        const previous = target.authority
+        try {
+          await ctx.database.setUser(platform, userId, { authority: value })
+        } catch (e) {
+          try {
+            await ctx.database.setUser(platform, userId, { authority: previous })
+          } catch {
+            ctx.logger.warn(`better-auth: 恢复 ${platform}:${userId} 的权限失败，请手动检查`)
+          }
+          throw e
+        }
+
+        if (session.user && isSelf) (session.user as any).authority = value
+
+        return `已将 ${platform}:${userId} 的权限设为 ${value}。`
+      })
+    } catch {
+      ctx.logger.warn('better-auth: 授权命令注册失败，可能与其他插件冲突')
+    }
   }
 }
 
