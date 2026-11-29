@@ -6,11 +6,13 @@ declare module '@koishijs/plugin-console' {
   import type { Client } from '@koishijs/plugin-console'
 
   interface Events {
+    'login/platform'(this: Client, platform: string, pid: string): Promise<PlatformLoginState>
     'login/password'(this: Client, name: string, password: string, remember?: boolean, deviceFingerprint?: string): void
     'login/token'(this: Client, id: number, token: string): void
     'login/refresh'(this: Client, refreshToken: string): void
     'user/delete-token'(this: Client, inc: number): void
     'user/delete-tokens'(this: Client, incs: number[]): void
+    'user/unbind'(this: Client, platform: string, pid: string): void
     'user/update'(this: Client, data: any): void
     'user/logout'(this: Client): void
     'user/heartbeat'(this: Client): void
@@ -22,6 +24,13 @@ declare module '@koishijs/plugin-console' {
       refreshToken: DataService<string>
     }
   }
+}
+
+interface PlatformLoginState {
+  id: number
+  name: string
+  token: string
+  expiredAt: number
 }
 
 interface SharedConfig {

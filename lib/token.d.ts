@@ -16,14 +16,14 @@ export declare class TokenManager {
         authority: number;
         config: any;
         avatar?: string;
-        status?: string;
+        status?: 'active' | 'disabled' | 'frozen';
     }, remember?: boolean, deviceFingerprint?: string): Promise<{
         id: number;
         name: string;
         authority: number;
         config: any;
         avatar: string | undefined;
-        status: string;
+        status: "active" | "disabled" | "frozen";
         expiredAt: number;
         token: string;
         lastUsedAt: Date;
@@ -32,6 +32,7 @@ export declare class TokenManager {
     enforceTokenLimit(userId: number): Promise<void>;
     revokeAll(userId: number, exceptToken?: string): Promise<void>;
     revokeOne(inc: number, userId?: number): Promise<LoginToken | null>;
+    revokeOneByToken(token: string): Promise<LoginToken | null>;
     revokeBatch(incs: number[], userId?: number): Promise<LoginToken[] | null>;
     updateLastUsed(token: string): Promise<Date>;
 }

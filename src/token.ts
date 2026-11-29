@@ -17,7 +17,7 @@ export class TokenManager {
   async create(
     client: Client,
     type: LoginType,
-    user: { id: number; name: string; authority: number; config: any; avatar?: string; status?: string },
+    user: { id: number; name: string; authority: number; config: any; avatar?: string; status?: 'active' | 'disabled' | 'frozen' },
     remember = false,
     deviceFingerprint?: string,
   ) {
@@ -115,6 +115,17 @@ export class TokenManager {
     }
     await this.extensions.emitTokenRevoked({ userId: data.id, token: data.token })
     this.debug.token(`撤销令牌: inc=${inc}`)
+    return data
+  }
+
+  async revokeOneByToken(token: string) {
+    const [data] = await this.ctx.database.get('token', { token })
+    if (!data) return null
+    await this.ctx.database.remove('token', { inc: data.inc })
+    if (data.refreshToken) {
+      await this.ctx.database.set('refresh_token', { token: data.refreshToken }, { revoked: true })
+    }
+    await this.extensions.emitTokenRevoked({ userId: data.id, token: data.token })
     return data
   }
 

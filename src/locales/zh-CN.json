@@ -18,6 +18,7 @@
     "authExpire": "用户令牌有效期（秒）",
     "refreshExpire": "刷新令牌有效期（秒）",
     "rememberExpire": "记住我令牌有效期（秒）",
+    "loginTokenExpire": "平台绑定验证码有效期（秒）",
     "maxTokensPerUser": "每个用户最大令牌数，超出后自动移除最早的令牌",
     "revokeOnPasswordChange": "修改密码时撤销该账号的其他登录会话"
   },

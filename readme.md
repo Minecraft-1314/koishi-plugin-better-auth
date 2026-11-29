@@ -74,33 +74,21 @@ Values are validated against the schema, written back to `koishi.yml`, and appli
 |----------------|-------------|-------------------|---------------------|
 | `enabled` | boolean | false | 启用调试日志 (Enable debug logs) |
 
-## 权限管理 (Authority Management)
+## 平台绑定 (Platform Binding)
 
-### 设置超级管理员 (Set Superadmin)
+控制台个人资料页的"基本资料"下方提供"平台绑定"功能，与原版 `@koishijs/plugin-auth` 行为一致：
 
-使用 `auth` 命令可以设置任意用户的权限等级，等效于原版 `auth 5 -u @platform:id`：
+- 点击"添加"，填入平台名与对应账号 ID，点击"获取验证码"
+- 使用该平台账号把页面显示的验证码发送给任意在线机器人，即可完成绑定
+- 绑定后该平台账号继承当前登录用户的权限；以管理员身份绑定即获得最高权限
+- 已绑定的平台账号可在列表中解绑；最后一个原生绑定不可解绑
 
-```
-auth 5 -u @onebot:123456789
-```
+The profile page provides a "Platform Binding" section consistent with the original `@koishijs/plugin-auth`:
 
-- 语法：`auth <权限值> [-u @平台:用户ID]`，权限值为 0 到 15 的整数
-- `-u` 未指定时作用于命令发起者自身
-- 权限要求 4 级；目标用户当前权限与新权限均不得超过发起者权限
-- 5 级管理员可将其他用户设置为 5 级超管，4 级用户无法为自己提权
-- 若系统中已存在其他插件注册的 `auth` / `authorize` 命令，本插件不会重复注册，直接使用已有命令
-
-Set any user's authority with the `auth` command, equivalent to the original `auth 5 -u @platform:id`:
-
-```
-auth 5 -u @onebot:123456789
-```
-
-- Syntax: `auth <value> [-u @platform:id]`, value is an integer from 0 to 15
-- Without `-u`, the command applies to the sender
-- Requires authority 4; both the target's current authority and the new value must not exceed the sender's
-- Authority-5 admins can grant authority 5 to others; authority-4 users cannot elevate themselves
-- If another plugin already registered `auth` / `authorize`, this plugin skips registration and reuses the existing command
+- Click "Add", enter the platform name and account ID, then click "Get Verification Code"
+- Send the displayed code to any online bot from that platform account to complete binding
+- Bound accounts inherit the current user's authority; binding as the admin grants the highest authority
+- Bound accounts can be unbound from the list; the last original binding cannot be removed
 
 ### 登录记录 (Login History)
 

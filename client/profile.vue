@@ -24,6 +24,29 @@
       </div>
 
       <div class="section-card">
+        <div class="section-title">
+          <k-icon name="user-full" />
+          <span>平台绑定</span>
+          <span class="count-badge" v-if="bindings.length">{{ bindings.length }}</span>
+          <el-button class="action-btn add-binding-btn" size="small" @click="openBindDialog">添加</el-button>
+        </div>
+        <div class="binding-list" v-if="bindings.length">
+          <div class="binding-item" v-for="binding in bindings" :key="binding.platform + ':' + binding.pid">
+            <span class="binding-label">{{ binding.platform }}:{{ binding.pid }}</span>
+            <span class="binding-native" v-if="binding.bid === store.user?.id">原账号</span>
+            <el-button
+              class="action-btn remove-btn"
+              size="small"
+              :loading="unbinding === binding.platform + ':' + binding.pid"
+              :disabled="!canUnbind(binding)"
+              @click="unbind(binding)"
+            >解绑</el-button>
+          </div>
+        </div>
+        <el-empty v-else description="暂未绑定任何平台账号" :image-size="60" />
+      </div>
+
+      <div class="section-card">
         <div class="section-title foldable" @click="historyExpanded = !historyExpanded">
           <k-icon name="clock" />
           <span>登录历史</span>
@@ -101,6 +124,24 @@
         </div>
       </div>
     </k-content>
+
+    <el-dialog v-model="bindDialogVisible" title="平台账户绑定" width="420px" :close-on-click-modal="false">
+      <div class="bind-form">
+        <el-input v-model="bindPlatform" placeholder="@ 平台名" />
+        <el-input v-model="bindPid" placeholder="账号" />
+        <el-button
+          class="action-btn"
+          :loading="bindLoading"
+          :disabled="!bindPlatform || !bindPid"
+          @click="getBindCode"
+        >获取验证码</el-button>
+      </div>
+      <div class="bind-code" v-if="bindState">
+        <p>请使用 <strong>{{ bindPlatform }}:{{ bindPid }}</strong> 将下面的验证码发送给任意正在运行的机器人：</p>
+        <div class="bind-code-value">{{ bindState.token }}</div>
+        <p class="bind-code-hint">验证码将在 {{ formatDate(bindState.expiredAt) }} 前有效</p>
+      </div>
+    </el-dialog>
   </k-layout>
 </template>
 
@@ -119,6 +160,19 @@ const types: Record<string, string> = {
   token: '自动登录',
 }
 
+interface BindingItem {
+  bid: number
+  pid: string
+  platform: string
+}
+
+interface BindState {
+  id: number
+  name: string
+  token: string
+  expiredAt: number
+}
+
 const diff = ref<UserUpdate>({})
 const saving = ref(false)
 const loggingOut = ref(false)
@@ -128,7 +182,20 @@ const showFullIp = ref(false)
 const selectedTokens = ref<number[]>([])
 const historyExpanded = ref(false)
 
+const bindDialogVisible = ref(false)
+const bindPlatform = ref('')
+const bindPid = ref('')
+const bindLoading = ref(false)
+const bindState = ref<BindState | null>(null)
+const unbinding = ref<string | null>(null)
+
 const tokens = computed(() => store.user?.tokens ?? [])
+const bindings = computed<BindingItem[]>(() => store.user?.bindings ?? [])
+
+function canUnbind(binding: BindingItem) {
+  if (binding.bid !== store.user?.id) return true
+  return bindings.value.filter(item => item.bid === store.user?.id).length > 1
+}
 
 const allSelected = computed(() => {
   return tokens.value.length > 0 && tokens.value.every(token => selectedTokens.value.includes(token.inc))
@@ -179,6 +246,60 @@ async function logout() {
     message.error(e?.message || '退出登录失败')
   } finally {
     loggingOut.value = false
+  }
+}
+
+function openBindDialog() {
+  resetBindDialog()
+  bindDialogVisible.value = true
+}
+
+function resetBindDialog() {
+  bindPlatform.value = ''
+  bindPid.value = ''
+  bindState.value = null
+  bindLoading.value = false
+}
+
+async function getBindCode() {
+  if (bindLoading.value || !bindPlatform.value || !bindPid.value) return
+  bindLoading.value = true
+  try {
+    const state = await send('login/platform', bindPlatform.value.trim(), bindPid.value.trim())
+    bindState.value = state
+  } catch (e: any) {
+    message.error(e?.message || '获取验证码失败')
+  } finally {
+    bindLoading.value = false
+  }
+}
+
+async function copyBindCode() {
+  if (!bindState.value) return
+  try {
+    await navigator.clipboard.writeText(bindState.value.token)
+    message.success('验证码已复制')
+  } catch {
+    message.error('复制失败，请手动复制')
+  }
+}
+
+async function unbind(binding: BindingItem) {
+  const key = binding.platform + ':' + binding.pid
+  if (unbinding.value) return
+  unbinding.value = key
+  try {
+    await send('user/unbind', binding.platform, binding.pid)
+    message.success('解绑成功')
+    if (store.user) {
+      store.user.bindings = bindings.value.filter(
+        item => !(item.platform === binding.platform && item.pid === binding.pid),
+      )
+    }
+  } catch (e: any) {
+    message.error(e?.message || '解绑失败')
+  } finally {
+    unbinding.value = null
   }
 }
 
@@ -396,6 +517,77 @@ const menu = computed(() => [{
     font-size: 0.8125rem;
     color: var(--k-text-normal, #5e6d82);
     opacity: 0.8;
+  }
+
+  .binding-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+  }
+
+  .binding-item {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.65rem 0.9rem;
+    background: var(--k-hover-bg, #f5f7fa);
+    border-radius: 10px;
+  }
+
+  .binding-label {
+    flex: 1;
+    min-width: 0;
+    font-size: 0.875rem;
+    color: var(--k-text-dark, #1f2d3d);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .binding-native {
+    font-size: 0.75rem;
+    color: var(--k-color-primary, #409eff);
+    background: color-mix(in srgb, var(--k-color-primary, #409eff) 12%, transparent);
+    padding: 0.1rem 0.5rem;
+    border-radius: 999px;
+  }
+
+  .add-binding-btn {
+    margin-left: 0.5rem;
+    border-radius: 10px;
+  }
+
+  .bind-form {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+
+  .bind-code {
+    margin-top: 1rem;
+    padding: 1rem;
+    border-radius: 12px;
+    background: var(--k-hover-bg, #f5f7fa);
+    text-align: center;
+
+    p {
+      margin: 0 0 0.75rem;
+      font-size: 0.8125rem;
+      color: var(--k-text-normal, #5e6d82);
+    }
+  }
+
+  .bind-code-value {
+    font-size: 2rem;
+    font-weight: 700;
+    letter-spacing: 0.35rem;
+    color: var(--k-color-primary, #409eff);
+    cursor: pointer;
+    user-select: all;
+  }
+
+  .bind-code-hint {
+    margin-bottom: 0 !important;
   }
 
   .token-list {

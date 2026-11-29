@@ -11,6 +11,7 @@ export interface TokenConfig {
     authExpire?: number;
     refreshExpire?: number;
     rememberExpire?: number;
+    loginTokenExpire?: number;
 }
 export interface SecurityConfig {
     maxLoginAttempts?: number;

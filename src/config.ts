@@ -13,6 +13,7 @@ export interface TokenConfig {
   authExpire?: number
   refreshExpire?: number
   rememberExpire?: number
+  loginTokenExpire?: number
 }
 
 export interface SecurityConfig {
@@ -58,6 +59,7 @@ const TokenSchema = Schema.object({
   authExpire: Schema.natural().role('s').default(604800).min(60).description('用户令牌有效期（秒）'),
   refreshExpire: Schema.natural().role('s').default(2592000).min(60).description('刷新令牌有效期（秒）'),
   rememberExpire: Schema.natural().role('s').default(2592000).min(60).description('记住我令牌有效期（秒）'),
+  loginTokenExpire: Schema.natural().role('s').default(600).min(60).description('平台绑定验证码有效期（秒）'),
   maxTokensPerUser: Schema.natural().default(20).min(1).description('每个用户最大令牌数'),
   revokeOnPasswordChange: Schema.boolean().default(true).description('修改密码时撤销该账号的其他登录会话'),
 }).description('令牌设置')

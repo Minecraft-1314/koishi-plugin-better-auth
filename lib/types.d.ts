@@ -28,11 +28,13 @@ declare module '@koishijs/console' {
         }
     }
     interface Events {
+        'login/platform'(this: Client, platform: string, pid: string): Promise<PlatformLoginState>;
         'login/password'(this: Client, name: string, password: string, remember?: boolean, deviceFingerprint?: string): void;
         'login/token'(this: Client, id: number, token: string): void;
         'login/refresh'(this: Client, refreshToken: string): void;
         'user/delete-token'(this: Client, inc: number): void;
         'user/delete-tokens'(this: Client, incs: number[]): void;
+        'user/unbind'(this: Client, platform: string, pid: string): void;
         'user/update'(this: Client, data: UserUpdate): void;
         'user/logout'(this: Client): void;
         'user/heartbeat'(this: Client): void;
@@ -72,10 +74,22 @@ export interface LoginAttempt {
     createdAt: Date;
 }
 export type Auth = Pick<LoginToken, 'token' | 'expiredAt' | 'lastUsedAt' | 'fingerprint'> & Pick<User, 'id' | 'name' | 'authority' | 'config' | 'avatar' | 'status'>;
+export interface PlatformBinding {
+    bid: number;
+    pid: string;
+    platform: string;
+}
 export interface AuthData extends Auth {
     tokens: Omit<LoginToken, 'token' | 'id'>[];
+    bindings: PlatformBinding[];
 }
-export type LoginType = 'password' | 'token';
+export interface PlatformLoginState {
+    id: number;
+    name: string;
+    token: string;
+    expiredAt: number;
+}
+export type LoginType = 'password' | 'token' | 'platform';
 export type UserUpdate = Partial<Pick<User, 'name' | 'password' | 'config' | 'avatar'>>;
 export interface ExtensionHook {
     onLoginAttempt?: (data: {
