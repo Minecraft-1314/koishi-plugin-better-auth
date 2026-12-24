@@ -104,7 +104,7 @@ The "Login History" section on the console profile page is collapsed by default;
 auth <权限值> -u @platform:userId
 ```
 
-- 权限值为 0 到 15 的整数，例如 `auth 5 -u @onebot:123456` 将指定用户设为 5 级超管
+- 权限值为 0 到 15 的整数，例如 `auth 5 -u @onebot:123456` 或 `auth 5 -u @qq:openid` 将指定用户设为 5 级超管
 - 省略 `-u` 时作用于命令发起者自己
 - 仅 4 级及以上用户可执行，不能设置高于自己的权限，也不能操作系统高于自己的用户
 - 若其他插件（如 `@koishijs/plugin-admin`）已提供同名命令，本插件会自动跳过注册以避免冲突
@@ -116,7 +116,7 @@ When `@koishijs/plugin-admin` is not installed, this plugin provides `auth` (ali
 auth <authority> -u @platform:userId
 ```
 
-- Authority is an integer from 0 to 15; e.g. `auth 5 -u @onebot:123456` grants super-admin to the target
+- Authority is an integer from 0 to 15; e.g. `auth 5 -u @onebot:123456` or `auth 5 -u @qq:openid` grants super-admin to the target
 - Omitting `-u` applies to the command sender
 - Requires authority 4+; you cannot grant authority above your own or operate on users above your own
 - If another plugin (e.g. `@koishijs/plugin-admin`) already provides the command, this plugin skips registration to avoid conflicts
